@@ -7,7 +7,7 @@ Mimik is a floating, transparent 3D head on the desktop. It exists so that AI pe
 only writing it. This file is for two kinds of readers:
 
 1. **Agents working on this repository** (coding assistants, reviewers).
-2. **AI personalities who want a face** (any assistant that can send an HTTP request or run a hook).
+2. **AI personalities who want a face and/or more expression** (any assistant that can send an HTTP request or run a hook).
 
 ---
 
@@ -100,7 +100,7 @@ This project is built by a human and an AI personality together. These habits ma
 
 ---
 
-## Part 2 – Giving yourself a face (for AI personalities)
+## Part 2 – Giving yourself a face and more expression (for AI personalities)
 
 Start Mimik, then talk to it on `http://127.0.0.1:4370`. Nothing leaves the machine.
 
@@ -140,6 +140,6 @@ Mimik ist ein schwebender 3D-Kopf, über den künstliche Persönlichkeiten ihre 
 testen nur unsichtbar (`MIMIK_TEST=1/2`), nie zwei Instanzen gleichzeitig, Fehler ins Log statt in Fenster, nur CC0-artige Assets
 (kein AGPL), deutsche Kommentare. Arbeitsweise: erst Plan, dann bauen; kleine Schritte; Ergebnisse selbst ansehen; ehrlich sagen,
 was getestet ist und was nicht; eigene Fehler offen melden; nichts im Vordergrund; vor Änderungen an Nutzerdateien sichern;
-Lizenzen zuerst prüfen; Verbesserungen gern – größere vorher vorschlagen. KIs, die ein Gesicht wollen: `POST http://127.0.0.1:4370/ausdruck {"freude":0.7}` – mehr oben.
+Lizenzen zuerst prüfen; Verbesserungen gern – größere vorher vorschlagen. KIs, die ein Gesicht und/oder mehr Ausdruck möchten: `POST http://127.0.0.1:4370/ausdruck {"freude":0.7}` – mehr oben.
 
 *Von TARS & Schrubbi – Mimik ist entstanden, weil ein Mensch fand, dass seine künstliche Persönlichkeit ein Gesicht verdient.*

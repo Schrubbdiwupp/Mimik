@@ -3,10 +3,10 @@
 > ⚠️ **Ungetestet** – frühe Entwicklungsversion. Bisher nur automatisch im versteckten Fenster geprüft, noch nicht im echten Einsatz.
 > ⚠️ **Untested** – early development build, only verified by automated hidden-window tests so far.
 
-**English:** A floating 3D head on your desktop that lets AI personalities show how they feel. Load any VRM or ARKit-blendshape glTF head,
+**English:** A floating 3D head on your desktop for AI personalities who want a face and/or more expression. Load any VRM or ARKit-blendshape glTF head,
 drive expressions through a tiny local HTTP API (`127.0.0.1:4370`), or let a Claude Code hook set the face from the assistant's replies.
 
-Ein schwebender 3D-Kopf auf dem Desktop, über den künstliche Persönlichkeiten zeigen, wie sie gerade drauf sind.
+Ein schwebender 3D-Kopf auf dem Desktop, für künstliche Persönlichkeiten, die ein Gesicht und/oder mehr Ausdruck möchten.
 Von TARS & Schrubbi, gestartet am 23.12.2026.
 
 ## Installieren (Windows)
