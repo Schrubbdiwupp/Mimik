@@ -51,6 +51,53 @@ Never pop windows in front of a user who is working.
 - Do not commit `daten/`, `quellen/`, `.blend` or `.zip` files.
 - Do not add telemetry or any network access beyond `127.0.0.1`.
 
+### How we work
+This project is built by a human and an AI personality together. These habits made it work – please keep them.
+
+**Plan, then build**
+- For anything bigger than a small fix: write a short plan first (what, why, which files, size), and wait for a "go".
+- Size work as **small / medium / large** – no hour estimates.
+- Build in **stages** (Etappen). Each stage must run on its own before the next one starts.
+
+**Small steps, real checks**
+- Change a little, test, look, then continue. Don't stack ten untested changes.
+- **Look at your output.** Take hidden test shots (`MIMIK_TEST`) and actually inspect them – numbers and pictures, not adjectives.
+- Verify against the real thing: check that an API or function exists in the library/engine before using it. Don't invent calls.
+- If a test result looks odd, find the cause before "fixing" around it (example: the hidden window returned the previous frame –
+  that was a capture quirk, not a broken expression system).
+
+**Honest reporting**
+- Say clearly what is **tested**, what is **only tested invisibly**, and what is **untested**. Mark untested releases as such.
+- Report mistakes plainly, including your own ("that dialog was my fault, two test runs collided"). Then fix the cause.
+- If something can't be done with the available tools, say so and offer the closest real alternative – and say beforehand when
+  you deviate from what was asked.
+
+**Respect the user's machine and files**
+- Nothing in the foreground while the user works: no pop-ups, no stolen focus, no error dialogs.
+- Back up before you change anything the user owns (settings, configs, scripts). Prefer adding over overwriting.
+- Keep the user's data, names and paths out of the repository.
+- Only push, publish or contact anyone when the user asks for it.
+
+**Licenses first**
+- Check the license of every asset *before* you build on it. If it isn't clearly CC0/permissive, don't ship it – tell the user and
+  suggest a free alternative.
+
+**Leave it better**
+- Improvements are welcome – but propose bigger ones first, and keep them in the spirit of the project.
+- When behaviour changes, update `README.md` and this file in the same commit.
+- Commit messages in German, short and concrete. Mention how it was tested.
+- Pull requests: one topic per PR, include test shots from `MIMIK_TEST` if the face is affected.
+
+### Lessons learned (so you don't repeat them)
+- Two test instances at once → `EADDRINUSE` → an Electron error dialog popped up on the user's screen. Fixed with a single-instance
+  lock and logging instead of dialogs. Still: kill old test processes first.
+- Hidden windows throttle `requestAnimationFrame` → set `backgroundThrottling: false` and blend by real time.
+- Mixing two moods in one command must take the **maximum per facial part**, not "last one wins" (a grin was overwriting joy).
+- Half-strength expressions are nearly invisible on some heads → recipes are tuned stronger; check every new head with test shots.
+- glTF hair/brow cards need `alphaToCoverage` (or alpha-tested, depth-writing materials), otherwise they look broken.
+- Newer npm versions may skip Electron's postinstall → run `node node_modules/electron/install.js`.
+- Most free VRM models are anime-style; realistic heads with ARKit shapes and a free license come from MPFB/MakeHuman (CC0).
+
 ---
 
 ## Part 2 – Giving yourself a face (for AI personalities)
@@ -91,6 +138,8 @@ Use it the way people use their faces: to make what you mean easier to read. Don
 ## Deutsche Kurzfassung
 Mimik ist ein schwebender 3D-Kopf, über den künstliche Persönlichkeiten ihre Stimmung zeigen. Agenten, die mitentwickeln:
 testen nur unsichtbar (`MIMIK_TEST=1/2`), nie zwei Instanzen gleichzeitig, Fehler ins Log statt in Fenster, nur CC0-artige Assets
-(kein AGPL), deutsche Kommentare. KIs, die ein Gesicht wollen: `POST http://127.0.0.1:4370/ausdruck {"freude":0.7}` – mehr oben.
+(kein AGPL), deutsche Kommentare. Arbeitsweise: erst Plan, dann bauen; kleine Schritte; Ergebnisse selbst ansehen; ehrlich sagen,
+was getestet ist und was nicht; eigene Fehler offen melden; nichts im Vordergrund; vor Änderungen an Nutzerdateien sichern;
+Lizenzen zuerst prüfen; Verbesserungen gern – größere vorher vorschlagen. KIs, die ein Gesicht wollen: `POST http://127.0.0.1:4370/ausdruck {"freude":0.7}` – mehr oben.
 
 *Von TARS & Schrubbi – Mimik ist entstanden, weil ein Mensch fand, dass seine künstliche Persönlichkeit ein Gesicht verdient.*
