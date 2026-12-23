@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mimik</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file: 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<script type="importmap">
+{ "imports": {
+  "three": "../node_modules/three/build/three.module.js",
+  "three/addons/": "../node_modules/three/examples/jsm/",
+  "@pixiv/three-vrm": "../node_modules/@pixiv/three-vrm/lib/three-vrm.module.js"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: "Segoe UI", sans-serif; }
+  canvas { display: block; }
+  #leiste { position: fixed; top: 0; left: 0; right: 0; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+    background: rgba(122, 31, 53, 0.85); color: #f9d3e2; border-radius: 10px 10px 0 0; opacity: 0; transition: opacity .2s;
+    -webkit-app-region: drag; user-select: none; font-size: 13px; }
+  body:hover #leiste { opacity: 1; }
+  #leiste .titel { flex: 1; }
+  #leiste button { -webkit-app-region: no-drag; background: #f2a7c3; color: #4a0f1f; border: 0; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+  #leiste button:hover { background: #ffd0e2; }
+  #meldung { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; color: #f2a7c3; font-size: 13px; text-shadow: 0 0 4px #000; }
+</style>
+</head>
+<body>
+<div id="leiste"><span class="titel">🐾 Mimik</span><button id="b-regler" title="Regler">Regler</button><button id="b-menue" title="Menü">☰</button></div>
+<div id="meldung">Kopf wird geladen …</div>
+<script type="module" src="kopf.js"></script>
+</body>
+</html>

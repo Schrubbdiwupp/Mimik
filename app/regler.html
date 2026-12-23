@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mimik – Regler</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<style>
+  body { margin: 0; padding: 14px 16px; background: #2a0f17; color: #f9d3e2; font-family: "Segoe UI", sans-serif; font-size: 14px; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: #f2a7c3; }
+  .klein { color: #c98aa3; font-size: 12px; margin-bottom: 12px; }
+  .zeile { display: grid; grid-template-columns: 110px 1fr 38px; align-items: center; gap: 8px; margin: 7px 0; }
+  input[type=range] { accent-color: #f2a7c3; width: 100%; }
+  .wert { text-align: right; color: #f2a7c3; font-variant-numeric: tabular-nums; }
+  h2 { font-size: 13px; color: #c98aa3; margin: 16px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
+  button { background: #7a1f35; color: #f9d3e2; border: 1px solid #f2a7c3; border-radius: 8px; padding: 6px 12px; cursor: pointer; margin: 4px 4px 0 0; }
+  button:hover { background: #9a2a46; }
+  label.schalter { display: flex; gap: 8px; align-items: center; margin-top: 12px; cursor: pointer; }
+  input[type=checkbox] { accent-color: #f2a7c3; width: 16px; height: 16px; }
+</style>
+</head>
+<body>
+<h1>🐾 Mimik – Regler</h1>
+<div class="klein">Zum Ausprobieren. Künstliche Persönlichkeiten steuern das Gesicht später über http://127.0.0.1:4370</div>
+<h2>Grundgefühle</h2>
+<div id="grund"></div>
+<h2>Mischungen</h2>
+<div id="misch"></div>
+<label class="schalter"><input type="checkbox" id="denken"> Nachdenken (Kopf schief, Blick nach oben)</label>
+<div style="margin-top:14px"><button id="neutral">Alles neutral</button><button id="zufall">Zufällige Stimmung</button></div>
+<script>
+  const GRUND = [['freude', 'Freude'], ['wut', 'Wut'], ['trauer', 'Trauer'], ['entspannt', 'Entspannt'], ['ueberraschung', 'Überraschung']];
+  const MISCH = [['grinsen', 'Grinsen'], ['laecheln', 'Lächeln'], ['schalk', 'Schalk'], ['sorge', 'Sorge'], ['aerger', 'Ärger'], ['muede', 'Müde']];
+  const regler = {};
+  function baue(ziel, liste) {
+    for (const [id, name] of liste) {
+      const z = document.createElement('div'); z.className = 'zeile';
+      z.innerHTML = `<span>${name}</span><input type="range" min="0" max="100" value="0"><span class="wert">0</span>`;
+      const r = z.querySelector('input'), w = z.querySelector('.wert');
+      r.oninput = () => { w.textContent = r.value; window.mimik.befehl({ ausdruecke: { [id]: r.value / 100 }, dauer: 0.25 }); };
+      regler[id] = { r, w }; ziel.appendChild(z);
+    }
+  }
+  baue(document.getElementById('grund'), GRUND); baue(document.getElementById('misch'), MISCH);
+  document.getElementById('denken').onchange = (e) => window.mimik.befehl({ denken: e.target.checked });
+  const alleNull = () => { for (const k in regler) { regler[k].r.value = 0; regler[k].w.textContent = 0; } };
+  document.getElementById('neutral').onclick = () => { alleNull(); window.mimik.befehl({ neutral: true, dauer: 0.5 }); };
+  document.getElementById('zufall').onclick = () => {
+    alleNull(); const [id] = GRUND[Math.floor(Math.random() * GRUND.length)]; const v = Math.round(40 + Math.random() * 60);
+    regler[id].r.value = v; regler[id].w.textContent = v; window.mimik.befehl({ neutral: true, ausdruecke: { [id]: v / 100 }, dauer: 0.6 });
+  };
+</script>
+</body>
+</html>

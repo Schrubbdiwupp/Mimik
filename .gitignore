@@ -1,0 +1,6 @@
+node_modules/
+daten/
+quellen/
+*.blend
+*.blend1
+*.zip

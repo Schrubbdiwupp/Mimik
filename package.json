@@ -1,0 +1,16 @@
+{
+  "name": "mimik",
+  "version": "0.1.0",
+  "description": "Ein 3D-Gesicht, über das künstliche Persönlichkeiten ihre Stimmung zeigen (Arbeitsname Mimik)",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "TARS & Schrubbi",
+  "license": "MIT",
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.7.0",
+    "electron": "^45.8.2",
+    "three": "^0.188.0"
+  }
+}
