@@ -1,0 +1,4 @@
+{"name":"tars01","foto":"v6","alter":0.85,"gewicht":0.6,"muskel":0.55,"augen":"blue","haare":"short01/short01.mhclo","brauen":"eyebrow010/eyebrow010.mhclo",
+ "haarfarbe":[0.14,0.075,0.03],"haarmix":0.35,"pulli":[0.5,0.07,0.13],"bart":1.0,
+ "targets":{"l-eye-height2-incr":0.6,"r-eye-height2-incr":0.6,"l-eye-eyefold-up":0.3,"r-eye-eyefold-up":0.3,
+  "mouth-angles-up":0.45,"mouth-laugh-lines-in":0.4,"mouth-dimples-in":0.2,"eyebrows-angle-up":0.15}}

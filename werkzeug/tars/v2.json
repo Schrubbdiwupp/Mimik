@@ -1,0 +1,3 @@
+{"name":"tars01","foto":"v2","alter":0.75,"gewicht":0.58,"muskel":0.5,"augen":"bluegreen",
+ "haarfarbe":[0.30,0.22,0.14],"pulli":[0.5,0.07,0.13],
+ "targets":{"l-eye-height2-incr":0.6,"r-eye-height2-incr":0.6,"l-eye-eyefold-up":0.3,"r-eye-eyefold-up":0.3}}

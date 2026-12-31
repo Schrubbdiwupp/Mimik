@@ -4,3 +4,6 @@ quellen/
 *.blend
 *.blend1
 *.zip
+*.bak_*
+koepfe/tars01.glb
+werkzeug/tars/*.bak_*

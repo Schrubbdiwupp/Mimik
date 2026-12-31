@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mimik (eingebettet)</title>
+<!-- Mimik-Gesicht für andere Programme (z. B. Klappkatz-Konsole in WebView2 unter https://mimik.tars/app/einbettung.html).
+     Gefühle kommen über die Leitung der laufenden Mimik (127.0.0.1:4370/ereignisse). TARS & Schrubbi, 28.12.2026 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data: http://127.0.0.1:4370 http://localhost:4370">
+<script type="importmap">
+{ "imports": {
+  "three": "../node_modules/three/build/three.module.js",
+  "three/addons/": "../node_modules/three/examples/jsm/",
+  "@pixiv/three-vrm": "../node_modules/@pixiv/three-vrm/lib/three-vrm.module.js"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; font-family: "Segoe UI", sans-serif; }
+  canvas { display: block; }
+  #meldung { position: fixed; bottom: 6px; left: 0; right: 0; text-align: center; color: #f2a7c3; font-size: 12px; text-shadow: 0 0 4px #000; }
+</style>
+<script>
+// Ersatz für die Electron-Brücke (preload.js), damit kopf.js unverändert läuft
+(() => {
+  const q = new URLSearchParams(location.search);
+  let kopfUrl = q.get('kopf') || new URL('../koepfe/mensch01.glb', location.href).href;
+  // Am besten direkt von Mimik geladen (http://127.0.0.1:4370/app/einbettung.html) -> gleiche Adresse, keine Sperren
+  const BASIS = location.port === '4370' ? '' : 'http://127.0.0.1:4370';
+  const LEITUNG = BASIS + '/ereignisse';
+  window.parent && window.parent.postMessage({ mimik: 'hallo' }, '*');   // Einbettende Seite weiß: Gesicht ist geladen
+  let befehlF = null, mausF = null;
+  // Gefühle aus der Leitung (EventSource verbindet sich von selbst neu, wenn Mimik später startet)
+  const verbinden = () => {
+    const es = new EventSource(LEITUNG);
+    es.onmessage = (e) => { try { const b = JSON.parse(e.data); if (befehlF) befehlF(b); } catch { /* egal */ } };
+    let warWeg = false;   // Mimik war weg und ist wieder da (Neustart) -> Seite neu laden, damit neuer Kopf/Code greift
+    es.onopen = () => { if (warWeg) return location.reload(); window.parent && window.parent.postMessage({ mimik: 'verbunden' }, '*'); };
+    es.onerror = () => { warWeg = true; window.parent && window.parent.postMessage({ mimik: 'getrennt' }, '*'); };
+  };
+  // Natürlicher Blick wie im Mimik-Fenster: meist geradeaus, ab und zu kurz schweifen
+  let blick = { x: 0, y: 0 }, blickBis = 0;
+  setInterval(() => {
+    const jetzt = Date.now();
+    if (jetzt >= blickBis) {
+      const geradeaus = blick.x !== 0 || blick.y !== 0 || Math.random() < 0.6;
+      if (geradeaus) { blick = { x: 0, y: 0 }; blickBis = jetzt + 3000 + Math.random() * 5000; }
+      else { blick = { x: (Math.random() * 2 - 1) * 0.6, y: (Math.random() * 2 - 1) * 0.35 }; blickBis = jetzt + 600 + Math.random() * 1600; }
+    }
+    if (mausF) mausF(blick);
+  }, 50);
+  window.mimik = {
+    einstellungen: () => (q.get('kopf') ? Promise.resolve(null) : fetch('/status').then((r) => r.json()).then((st) => { if (st.kopf) kopfUrl = new URL('../koepfe/' + encodeURIComponent(st.kopf), location.href).href; }).catch(() => {})).then(() => ({ kopf: kopfUrl, port: 4370 })),
+    befehl: (b) => fetch(BASIS + '/ausdruck', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).catch(() => {}),
+    aufMaus: (f) => { mausF = f; },
+    aufBefehl: (f) => { befehlF = f; verbinden(); },
+    aufKopf: () => {},
+  };
+})();
+</script>
+</head>
+<body>
+<div id="meldung">Kopf wird geladen …</div>
+<script type="module" src="kopf.js"></script>
+</body>
+</html>

@@ -10,6 +10,7 @@ const DATEN = path.join(WURZEL, 'daten');
 const EINST = path.join(DATEN, 'einstellungen.json');
 const PORT = 4370;
 const TEST = !!process.env.MIMIK_TEST;   // unsichtbarer Selbsttest: macht Bilder nach daten/test_*.png
+const DIENST = process.argv.includes('--dienst');   // nur Schnittstelle + Leitung (z. B. für Klappkatz), ohne eigenes Fenster
 
 fs.mkdirSync(DATEN, { recursive: true });
 // Nie ein Fehlerfenster in den Vordergrund: Fehler nur ins Log (daten/fehler.log)
@@ -17,8 +18,8 @@ const fehlerLog = (t) => { try { fs.appendFileSync(path.join(DATEN, 'fehler.log'
 process.on('uncaughtException', (e) => fehlerLog('Fehler: ' + (e && e.stack || e)));
 // Nur eine Mimik gleichzeitig: ein zweiter Start holt die laufende nach vorn und beendet sich still
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
-app.on('second-instance', () => { if (kopf) { kopf.show(); kopf.focus(); } });
-let einst = { x: undefined, y: undefined, breite: 420, hoehe: 520, vordergrund: true, kopf: path.join(WURZEL, 'koepfe', 'mensch01.glb') };
+app.on('second-instance', () => { if (kopf) { kopf.show(); kopf.focus(); } else kopfFenster(); });   // im Dienstmodus: Fenster nachholen
+let einst = { x: undefined, y: undefined, breite: 420, hoehe: 520, vordergrund: true, mausBlick: false, kopf: path.join(WURZEL, 'koepfe', 'mensch01.glb') };
 try { Object.assign(einst, JSON.parse(fs.readFileSync(EINST, 'utf8'))); } catch { /* erster Start */ }
 const speichern = () => { try { fs.writeFileSync(EINST, JSON.stringify(einst, null, 1)); } catch { /* egal */ } };
 
@@ -36,15 +37,63 @@ function kopfFenster() {
   if (TEST && process.env.MIMIK_TEST !== '2') selbsttest();
   if (TEST) kopf.webContents.on('console-message', (e) => fehlerLog('[kopf] ' + e.message));
   const merken = () => { const b = kopf.getBounds(); Object.assign(einst, { x: b.x, y: b.y, breite: b.width, hoehe: b.height }); speichern(); };
-  kopf.on('moved', merken); kopf.on('resized', merken);
-  kopf.on('closed', () => { kopf = null; app.quit(); });
-  // Augen folgen der Maus: Mausposition relativ zur Fenstermitte (-1..1)
+  kopf.on('moved', () => { if (Date.now() > selbstBewegt) einrasten(); merken(); }); kopf.on('resized', merken);
+  kopf.on('closed', () => { kopf = null; if (!DIENST) app.quit(); });   // im Dienstmodus läuft die Leitung weiter
+  // Blick: entweder der Maus folgen (Schalter im Menü) oder natürlich – meist geradeaus, ab und zu kurz schweifen
+  let blick = { x: 0, y: 0 }, blickBis = 0;
   setInterval(() => {
     if (!kopf) return;
-    const m = screen.getCursorScreenPoint(), b = kopf.getBounds();
-    const mx = (m.x - (b.x + b.width / 2)) / (b.width / 2), my = (m.y - (b.y + b.height * 0.35)) / (b.height / 2);
-    kopf.webContents.send('maus', { x: mx, y: my });
+    if (einst.mausBlick) {
+      const m = screen.getCursorScreenPoint(), b = kopf.getBounds();
+      const mx = (m.x - (b.x + b.width / 2)) / (b.width / 2), my = (m.y - (b.y + b.height * 0.35)) / (b.height / 2);
+      kopf.webContents.send('maus', { x: mx, y: my });
+      return;
+    }
+    const jetzt = Date.now();
+    if (jetzt >= blickBis) {
+      const geradeaus = blick.x !== 0 || blick.y !== 0 || Math.random() < 0.6;
+      if (geradeaus) { blick = { x: 0, y: 0 }; blickBis = jetzt + 3000 + Math.random() * 5000; }
+      else { blick = { x: (Math.random() * 2 - 1) * 0.6, y: (Math.random() * 2 - 1) * 0.35 }; blickBis = jetzt + 600 + Math.random() * 1600; }
+    }
+    kopf.webContents.send('maus', blick);
   }, 50);
+}
+
+// ---------- Magnet: Mimik-Fenster rastet an der TARS-Konsole ein und wandert mit ----------
+// Die Konsole meldet ihre Lage alle 250 ms über POST /konsole {x,y,b,h} (Klappkatz: konsole/gesicht.js über die Brücke).
+const FANG = 28;            // so nah (px) muss man rankommen
+let konsole = null, selbstBewegt = 0;
+const konsoleFrisch = () => konsole && Date.now() - konsole.zeit < 3000;
+function einrasten() {
+  if (!kopf || !konsoleFrisch()) return;
+  const f = kopf.getBounds(), k = konsole;
+  const ueberlapptY = f.y < k.y + k.h && f.y + f.height > k.y, ueberlapptX = f.x < k.x + k.b && f.x + f.width > k.x;
+  const kandidaten = [];
+  if (ueberlapptY) {
+    kandidaten.push({ seite: 'rechts', abstand: Math.abs(f.x - (k.x + k.b)), versatz: f.y - k.y });
+    kandidaten.push({ seite: 'links', abstand: Math.abs(f.x + f.width - k.x), versatz: f.y - k.y });
+  }
+  if (ueberlapptX) {
+    kandidaten.push({ seite: 'unten', abstand: Math.abs(f.y - (k.y + k.h)), versatz: f.x - k.x });
+    kandidaten.push({ seite: 'oben', abstand: Math.abs(f.y + f.height - k.y), versatz: f.x - k.x });
+  }
+  const best = kandidaten.filter((c) => c.abstand <= FANG).sort((a, b) => a.abstand - b.abstand)[0];
+  if (!best) { if (einst.andock) { einst.andock = null; speichern(); } return; }
+  // Ecken fangen auch: fast bündig = ganz bündig
+  const laenge = best.seite === 'rechts' || best.seite === 'links' ? k.h - f.height : k.b - f.width;
+  if (Math.abs(best.versatz) <= FANG) best.versatz = 0;
+  else if (Math.abs(best.versatz - laenge) <= FANG) best.versatz = laenge;
+  einst.andock = { seite: best.seite, versatz: best.versatz }; speichern();
+  mitwandern();
+}
+function mitwandern() {
+  if (!kopf || !einst.andock || !konsoleFrisch()) return;
+  const f = kopf.getBounds(), k = konsole, a = einst.andock;
+  const x = a.seite === 'rechts' ? k.x + k.b : a.seite === 'links' ? k.x - f.width : k.x + a.versatz;
+  const y = a.seite === 'unten' ? k.y + k.h : a.seite === 'oben' ? k.y - f.height : k.y + a.versatz;
+  if (Math.round(x) === f.x && Math.round(y) === f.y) return;
+  selbstBewegt = Date.now() + 400;   // eigenes Verschieben nicht als Ziehen werten
+  kopf.setBounds({ x: Math.round(x), y: Math.round(y), width: f.width, height: f.height });
 }
 
 function selbsttest() {
@@ -71,16 +120,29 @@ function reglerFenster() {
   regler.on('closed', () => { regler = null; });
 }
 
+let zustandUhr = null;   // gespeicherter Stand klingt mit "halten" ab, sonst bekommt ein neu geladenes Gesicht alte Gefühle für immer (31.12.)
 function anKopf(befehl) {
   if (befehl.ausdruecke) Object.assign(letzterZustand.ausdruecke, befehl.ausdruecke);
+  if (befehl.ausdruecke || befehl.neutral) { clearTimeout(zustandUhr); zustandUhr = null; }
+  if (befehl.halten > 0) zustandUhr = setTimeout(() => { letzterZustand.ausdruecke = {}; }, befehl.halten * 1000);
   if (typeof befehl.denken === 'boolean') letzterZustand.denken = befehl.denken;
   if (kopf) kopf.webContents.send('befehl', befehl);
+  leitungSenden(befehl);
 }
+
+// ---------- Leitung für eingebettete Gesichter (Server-Sent Events, GET /ereignisse) ----------
+const leitungen = new Set();
+function leitungSenden(befehl) {
+  const zeile = 'data: ' + JSON.stringify(befehl) + '\n\n';
+  for (const a of leitungen) { try { a.write(zeile); } catch { leitungen.delete(a); } }
+}
+setInterval(() => { for (const a of leitungen) { try { a.write(': ping\n\n'); } catch { leitungen.delete(a); } } }, 20000);
 
 function menue() {
   return Menu.buildFromTemplate([
     { label: 'Regler öffnen', click: reglerFenster },
     { label: 'Immer im Vordergrund', type: 'checkbox', checked: einst.vordergrund, click: (m) => { einst.vordergrund = m.checked; kopf.setAlwaysOnTop(m.checked); speichern(); } },
+    { label: 'Augen folgen der Maus', type: 'checkbox', checked: einst.mausBlick, click: (m) => { einst.mausBlick = m.checked; speichern(); } },
     { label: 'Kopf laden …', click: async () => {
       const r = await dialog.showOpenDialog(kopf, { title: 'Kopf wählen', defaultPath: path.join(WURZEL, 'koepfe'), filters: [{ name: 'Köpfe (VRM, glTF)', extensions: ['vrm', 'glb', 'gltf'] }], properties: ['openFile'] });
       if (!r.canceled && r.filePaths[0]) { einst.kopf = r.filePaths[0]; speichern(); kopf.webContents.send('kopf', einst.kopf); }
@@ -102,8 +164,31 @@ ipcMain.on('regler', reglerFenster);
 // POST /neutral                                            alles zurück
 // GET  /status                                             aktueller Zustand
 http.createServer((anf, ant) => {
-  const sende = (code, obj) => { ant.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); ant.end(JSON.stringify(obj)); };
-  if (anf.method === 'GET' && anf.url === '/status') return sende(200, letzterZustand);
+  // Eingebettete Seiten (Klappkatz: https://mimik.tars) dürfen lesen; Schnittstelle lauscht trotzdem nur auf 127.0.0.1
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Private-Network': 'true' };
+  const sende = (code, obj) => { ant.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', ...cors }); ant.end(JSON.stringify(obj)); };
+  if (anf.method === 'OPTIONS') { ant.writeHead(204, { ...cors, 'Access-Control-Allow-Methods': 'GET, POST' }); return ant.end(); }
+  if (anf.method === 'GET' && anf.url === '/status') return sende(200, { ...letzterZustand, kopf: path.dirname(einst.kopf || '') === path.join(WURZEL, 'koepfe') ? path.basename(einst.kopf) : null, fenster: !!kopf && kopf.isVisible(), lage: kopf ? kopf.getBounds() : null, andock: einst.andock || null });
+  // Eingebettetes Gesicht direkt von hier ausliefern (gleiche Adresse wie die Leitung -> keine Browser-Sperren)
+  if (anf.method === 'GET' && /^\/(app|node_modules|koepfe)\//.test(anf.url)) {
+    const rel = decodeURIComponent(anf.url.split('?')[0]);
+    const datei = path.normalize(path.join(WURZEL, rel));
+    const erlaubt = ['app', 'node_modules', 'koepfe'].some((o) => datei.startsWith(path.join(WURZEL, o) + path.sep));
+    const typen = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.glb': 'model/gltf-binary', '.vrm': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json' };
+    if (!erlaubt) { ant.writeHead(403); return ant.end(); }
+    return fs.readFile(datei, (e, d) => {
+      if (e) { ant.writeHead(404); return ant.end(); }
+      ant.writeHead(200, { 'Content-Type': typen[path.extname(datei).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...cors }); ant.end(d);
+    });
+  }
+  if (anf.method === 'GET' && anf.url === '/ereignisse') {
+    ant.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', Connection: 'keep-alive', ...cors });
+    // Neue Leitung bekommt sofort den aktuellen Stand
+    ant.write('data: ' + JSON.stringify({ neutral: true, ausdruecke: letzterZustand.ausdruecke, denken: letzterZustand.denken }) + '\n\n');
+    leitungen.add(ant); anf.on('close', () => leitungen.delete(ant));
+    if (!einst.dienstAuto) { einst.dienstAuto = true; speichern(); }   // Hook darf Mimik künftig als Dienst nachstarten
+    return;
+  }
   if (anf.method !== 'POST') return sende(404, { fehler: 'unbekannt' });
   const teile = []; let groesse = 0;
   anf.on('data', d => { groesse += d.length; if (groesse < 20000) teile.push(d); });
@@ -125,11 +210,27 @@ http.createServer((anf, ant) => {
       return kopf.webContents.capturePage().then(() => new Promise((r) => setTimeout(r, 300))).then(() => kopf.webContents.capturePage())
         .then((img) => { fs.writeFileSync(ziel, img.toPNG()); sende(200, { ok: true, datei: ziel }); });
     }
+    if (anf.url === '/konsole') {   // Lage der TARS-Konsole (für den Magneten)
+      const z = (v) => Number.isFinite(Number(v)) ? Math.round(Number(v)) : null;
+      const neu = { x: z(j.x), y: z(j.y), b: z(j.b), h: z(j.h), zeit: Date.now() };
+      // minimiert meldet Windows -32000 -> dann nicht mitwandern
+      if (neu.x !== null && neu.y !== null && neu.x > -10000 && neu.y > -10000 && neu.b > 50 && neu.h > 50) { konsole = neu; mitwandern(); }
+      return sende(200, { ok: true, angedockt: einst.andock || null });
+    }
+    if (anf.url === '/einbettung') {   // {"an":false} – eingebettetes Gesicht abgeschaltet: Hook startet keinen Dienst mehr nach
+      einst.dienstAuto = !!j.an; speichern();
+      return sende(200, { ok: true, dienstAuto: einst.dienstAuto });
+    }
+    if (anf.url === '/fenster') {   // {"an":true|false} – eigenes Mimik-Fenster zeigen oder schließen (Leitung bleibt)
+      if (j.an) { if (!kopf) kopfFenster(); else kopf.show(); }
+      if (!j.an && kopf) { if (DIENST) kopf.close(); else kopf.hide(); }
+      return sende(200, { ok: true, fenster: !!kopf && kopf.isVisible() });
+    }
     if (anf.url === '/zustand') { anKopf({ denken: !!j.denken }); return sende(200, { ok: true }); }
     if (anf.url === '/neutral') { letzterZustand.ausdruecke = {}; anKopf({ neutral: true }); return sende(200, { ok: true }); }
     sende(404, { fehler: 'unbekannt' });
   });
 }).on('error', (e) => fehlerLog('Schnittstelle ' + PORT + ': ' + e.message)).listen(PORT, '127.0.0.1');
 
-app.whenReady().then(kopfFenster);
-app.on('window-all-closed', () => app.quit());
+app.whenReady().then(() => { if (!DIENST) kopfFenster(); });
+app.on('window-all-closed', () => { if (!DIENST) app.quit(); });

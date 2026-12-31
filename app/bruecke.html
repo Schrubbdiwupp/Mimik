@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Mimik-Brücke</title>
+<!-- Unsichtbare Brücke: einbettende Seiten (z. B. Klappkatz-Konsole, https) schicken per postMessage Befehle,
+     die Seite selbst kommt von Mimik (http://127.0.0.1:4370) und darf deshalb ohne Browser-Sperren an die Schnittstelle. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'">
+<script>
+  const ERLAUBT = ['/fenster', '/einbettung', '/ausdruck', '/zustand', '/neutral', '/konsole'];
+  addEventListener('message', async (e) => {
+    const m = e.data || {};
+    if (!m.mimikPost || !ERLAUBT.includes(m.mimikPost)) return;
+    try {
+      const r = await fetch(m.mimikPost, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m.daten || {}) });
+      e.source && e.source.postMessage({ mimikAntwort: m.mimikPost, daten: await r.json() }, '*');
+    } catch { /* Mimik weg */ }
+  });
+  parent.postMessage({ mimik: 'bruecke' }, '*');
+</script></head><body></body></html>

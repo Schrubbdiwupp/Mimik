@@ -8,13 +8,14 @@ const URL_BASIS = 'http://127.0.0.1:4370';
 const modus = process.argv[2] || 'antwort';
 
 const EMOJI = [
-  [/😂|🤣/gu, { freude: 1.0 }], [/😄|😁|😆/gu, { grinsen: 0.9 }], [/😊|☺️|🥰|😍/gu, { laecheln: 0.8 }],
+  [/😂|🤣/gu, { lachen: 1.0 }], [/😄|😁|😆/gu, { grinsen: 0.9 }], [/😊|☺️|🥰|😍/gu, { laecheln: 0.8 }],
   [/🎉|🥳|🚀|✅|👍|💪/gu, { freude: 0.6 }], [/😏|😉|😜|😎/gu, { schalk: 0.8 }], [/🥹|🥲/gu, { geruehrt: 0.9 }],
   [/😬|😅|🙈/gu, { sorge: 0.6, laecheln: 0.2 }], [/😢|😞|😔|💔/gu, { trauer: 0.8 }], [/😠|😤|🤬|😡/gu, { aerger: 0.8 }],
   [/😮|😲|🤯|😳|⚠️/gu, { ueberraschung: 0.7 }], [/😴|🥱/gu, { muede: 0.8 }], [/🤔/gu, { sorge: 0.2 }],
   [/🐾|:\*/gu, { laecheln: 0.4 }],
 ];
 const WORTE = [
+  [/\b(haha\w*|hahaha\w*|lol|rofl|brüller)\b/giu, { lachen: 0.9 }],
   [/\b(volltreffer|geschafft|perfekt|läuft|klappt|fertig|juhu|geil|bombe)\b/giu, { freude: 0.35 }],
   [/\b(haha|hehe|lol)\b/giu, { grinsen: 0.4 }],
   [/\b(mist|leider|fehler|sorry|entschuldig\w*|abgestürzt|stürzt|kaputt|mein fehler)\b/giu, { sorge: 0.3 }],
@@ -24,7 +25,21 @@ const WORTE = [
 async function sende(pfad, obj) {
   try {
     await fetch(URL_BASIS + pfad, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj), signal: AbortSignal.timeout(400) });
-  } catch { /* App läuft nicht – egal */ }
+    return true;
+  } catch { return false; /* App läuft nicht – egal */ }
+}
+
+// Läuft Mimik nicht, aber ein eingebettetes Gesicht (Klappkatz-Konsole) war zuletzt an, Mimik unsichtbar als Dienst starten.
+// Den Merker dienstAuto setzt Mimik selbst (an, sobald sich ein eingebettetes Gesicht verbindet; aus über POST /einbettung).
+function dienstStarten() {
+  try {
+    const path = require('path');
+    const wurzel = path.join(__dirname, '..');
+    const einst = JSON.parse(fs.readFileSync(path.join(wurzel, 'daten', 'einstellungen.json'), 'utf8'));
+    if (!einst.dienstAuto) return;
+    const exe = path.join(wurzel, 'node_modules', 'electron', 'dist', 'electron.exe');
+    require('child_process').spawn(exe, [wurzel, '--dienst'], { detached: true, stdio: 'ignore', windowsHide: true, cwd: wurzel }).unref();
+  } catch { /* egal */ }
 }
 
 function letzteAntwort(transkript) {
@@ -67,7 +82,7 @@ function schaetze(text) {
 (async () => {
   let eingabe = {};
   try { eingabe = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { /* ohne Eingabe */ }
-  if (modus === 'denken') return sende('/zustand', { denken: true });
+  if (modus === 'denken') { if (!(await sende('/zustand', { denken: true }))) dienstStarten(); return; }
   const text = letzteAntwort(eingabe.transcript_path);
   const ausdruck = schaetze(text);
   await sende('/zustand', { denken: false });
